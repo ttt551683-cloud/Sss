@@ -1,0 +1,196 @@
+-- [[ MOVE X HUB GAY DARK : V.2 COMPLETE FIX ]] --
+-- แก้ไข: ชื่อวงกลมเต็ม, ลากวงกลมได้, แสดงชื่อเป้าหมาย, ปุ่ม X ปิดครบ
+
+local player = game.Players.LocalPlayer
+local RS = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local target = nil
+getgenv().BangEnabled = false
+getgenv().SpeedLevel = 50 
+
+-- [[ 1. ระบบ ScreenGui ]] --
+local sg = Instance.new("ScreenGui", player.PlayerGui)
+sg.Name = "MoveXHub_Final_Version"
+sg.ResetOnSpawn = false
+
+-- ฟังก์ชันลากย้าย (ใช้ได้ทั้งหน้าจอหลักและวงกลม)
+local function MakeDraggable(frame)
+    local dragging, dragStart, startPos
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true dragStart = input.Position startPos = frame.Position
+            input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end)
+        end
+    end)
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+-- [[ 2. หน้าจอหลัก (Main GUI) ]] --
+local main = Instance.new("Frame", sg)
+main.Size = UDim2.new(0, 250, 0, 320)
+main.Position = UDim2.new(0.5, -125, 0.5, -160)
+main.BackgroundColor3 = Color3.new(0, 0, 0)
+main.Active = true
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 15)
+Instance.new("UIStroke", main).Color = Color3.new(1, 0, 0)
+MakeDraggable(main)
+
+-- ปุ่ม X (ปิดถาวร)
+local closeBtn = Instance.new("TextButton", main)
+closeBtn.Size = UDim2.new(0, 25, 0, 25)
+closeBtn.Position = UDim2.new(1, -35, 0, 10)
+closeBtn.Text = "X"
+closeBtn.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+closeBtn.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", closeBtn)
+
+-- ปุ่ม - (พับจอ)
+local hide = Instance.new("TextButton", main)
+hide.Size = UDim2.new(0, 25, 0, 25)
+hide.Position = UDim2.new(1, -65, 0, 10)
+hide.Text = "-"
+hide.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+hide.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", hide)
+
+local bigTitle = Instance.new("TextLabel", main)
+bigTitle.Size = UDim2.new(1, 0, 0, 80)
+bigTitle.Text = "MoveXhub\nGay Dark V.2"
+bigTitle.TextColor3 = Color3.new(1, 0, 0)
+bigTitle.Font = Enum.Font.GothamBold
+bigTitle.TextSize = 26
+bigTitle.BackgroundTransparency = 1
+
+-- [[ 3. วงกลมพับจอ (Mini GUI) ]] --
+local mini = Instance.new("Frame", sg)
+mini.Size = UDim2.new(0, 90, 0, 90)
+mini.Position = UDim2.new(0, 30, 0.5, -45)
+mini.BackgroundColor3 = Color3.new(0.05, 0.05, 0.05)
+mini.Visible = false
+mini.Active = true -- ทำให้ลากได้
+Instance.new("UICorner", mini).CornerRadius = UDim.new(1, 0)
+Instance.new("UIStroke", mini).Color = Color3.new(1, 0, 0)
+MakeDraggable(mini) -- ทำให้วงกลมเลื่อนได้ตามที่คุณต้องการ
+
+local miniBtn = Instance.new("TextButton", mini)
+miniBtn.Size = UDim2.new(1, 0, 1, 0)
+miniBtn.Text = "MoveXhub" -- ชื่อเต็มตามที่ขอ
+miniBtn.TextColor3 = Color3.new(1, 0, 0)
+miniBtn.Font = Enum.Font.GothamBold
+miniBtn.TextSize = 14
+miniBtn.BackgroundTransparency = 1
+
+-- [[ 4. ปุ่มฟังชั่นและสถานะ ]] --
+local targetLabel = Instance.new("TextLabel", main)
+targetLabel.Size = UDim2.new(0.85, 0, 0, 25)
+targetLabel.Position = UDim2.new(0.075, 0, 0.25, 0)
+targetLabel.Text = "Target: None" -- แสดงชื่อเป้าหมาย
+targetLabel.TextColor3 = Color3.new(1, 1, 1)
+targetLabel.BackgroundTransparency = 1
+targetLabel.TextSize = 14
+
+local btnTarget = Instance.new("TextButton", main)
+btnTarget.Size = UDim2.new(0.85, 0, 0, 35)
+btnTarget.Position = UDim2.new(0.075, 0, 0.35, 0)
+btnTarget.Text = "🔍 FIND TARGET"
+btnTarget.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+btnTarget.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", btnTarget)
+
+local btnBang = Instance.new("TextButton", main)
+btnBang.Size = UDim2.new(0.85, 0, 0, 45)
+btnBang.Position = UDim2.new(0.075, 0, 0.5, 0)
+btnBang.Text = "🔥 START BANG"
+btnBang.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+btnBang.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", btnBang)
+
+local speedInput = Instance.new("TextBox", main)
+speedInput.Size = UDim2.new(0.85, 0, 0, 35)
+speedInput.Position = UDim2.new(0.075, 0, 0.7, 0)
+speedInput.PlaceholderText = "Level 1-100"
+speedInput.Text = "50"
+speedInput.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+speedInput.TextColor3 = Color3.new(1, 1, 0)
+Instance.new("UICorner", speedInput)
+
+-- [[ 5. Logic การทำงาน ]] --
+
+closeBtn.MouseButton1Click:Connect(function()
+    getgenv().BangEnabled = false
+    sg:Destroy() -- ลบทุกอย่าง
+end)
+
+hide.MouseButton1Click:Connect(function() main.Visible = false mini.Visible = true end)
+miniBtn.MouseButton1Click:Connect(function() main.Visible = true mini.Visible = false end)
+
+speedInput.FocusLost:Connect(function()
+    local val = tonumber(speedInput.Text)
+    if val then
+        val = math.clamp(val, 1, 100)
+        getgenv().SpeedLevel = val
+        speedInput.Text = tostring(val)
+    else
+        speedInput.Text = tostring(getgenv().SpeedLevel)
+    end
+end)
+
+btnTarget.MouseButton1Click:Connect(function()
+    local nearest, dist = nil, math.huge
+    for _, v in pairs(game.Players:GetPlayers()) do
+        if v ~= player and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+            local d = (player.Character.HumanoidRootPart.Position - v.Character.HumanoidRootPart.Position).Magnitude
+            if d < dist then nearest = v dist = d end
+        end
+    end
+    target = nearest
+    if target then
+        targetLabel.Text = "Target: " .. target.DisplayName
+        targetLabel.TextColor3 = Color3.new(0, 1, 0)
+    else
+        targetLabel.Text = "Target: Not Found"
+        targetLabel.TextColor3 = Color3.new(1, 0, 0)
+    end
+end)
+
+btnBang.MouseButton1Click:Connect(function()
+    if not target then return end
+    getgenv().BangEnabled = not getgenv().BangEnabled
+    btnBang.Text = getgenv().BangEnabled and "⏹ STOP" or "🔥 START BANG"
+    btnBang.BackgroundColor3 = getgenv().BangEnabled and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(180, 0, 0)
+end)
+
+task.spawn(function()
+    while true do
+        if not sg.Parent then break end 
+        if getgenv().BangEnabled and target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+            pcall(function()
+                local hrp = player.Character.HumanoidRootPart
+                local tHrp = target.Character.HumanoidRootPart
+                local waitTime = 0.25 - (getgenv().SpeedLevel * 0.0024)
+
+                -- ท่าเกรียนที่คุณต้องการ (ห่าง 0.7 -> แนบเอียง 25 องศา)
+                hrp.CFrame = tHrp.CFrame * CFrame.new(0, 0, 0.7)
+                task.wait(waitTime)
+                hrp.CFrame = tHrp.CFrame * CFrame.new(0, -0.1, 0.1) * CFrame.Angles(math.rad(25), 0, 0)
+                task.wait(waitTime)
+            end)
+        else
+            task.wait(0.1)
+        end
+    end
+end)
+
+RS.Stepped:Connect(function()
+    if getgenv().BangEnabled and player.Character then
+        for _, v in pairs(player.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+end)
+                                  
